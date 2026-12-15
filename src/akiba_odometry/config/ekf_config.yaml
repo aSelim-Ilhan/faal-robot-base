@@ -13,18 +13,18 @@ ekf_filter_node:
     base_link_frame: base_footprint
     world_frame: odom
     
-    # Wheel Odometry - Tek kaynak
+    # Wheel Odometry - single source
     odom0: /odom
-    odom0_config: [true,  false, false,    # x (y kapalı)
+    odom0_config: [true,  false, false,    # x (y off)
                    false, false, true,     # yaw
-                   true,  false, false,    # vx (vy kapalı)
+                   true,  false, false,    # vx (vy off)
                    false, false, true,     # vyaw
-                   false, false, false]    # ivmeler kapalı
+                   false, false, false]    # accelerations off
     odom0_differential: false
     odom0_relative: false
     odom0_queue_size: 10
 
-    # IMU KALDIRILDI (imu0 parametreleri silindi)
+    # IMU REMOVED (imu0 parameters deleted)
 
     initial_state: [0.0, 0.0, 0.0,
                    0.0, 0.0, 0.0,
@@ -32,7 +32,7 @@ ekf_filter_node:
                    0.0, 0.0, 0.0,
                    0.0, 0.0, 0.0]
     
-    # Process Noise Covariance (Aynı kalabilir veya hassasiyet için ayarlanabilir)
+    # Process Noise Covariance (can stay as is or be tuned for sensitivity)
     process_noise_covariance: [0.02, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
                                0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
                                0.0,  0.0,  0.06, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,

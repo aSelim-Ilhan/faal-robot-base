@@ -7,23 +7,23 @@ from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
     
-    # Launch argümanları
+    # Launch arguments
     wheel_base_arg = DeclareLaunchArgument(
         'wheel_base',
         default_value='0.422',
-        description='Robot tekerlek tabanı (m)'
+        description='Robot wheel base (m)'
     )
     
     wheel_diameter_arg = DeclareLaunchArgument(
         'wheel_diameter',
         default_value='0.16',
-        description='Tekerlek çapı (m)'
+        description='Wheel diameter (m)'
     )
     
     publish_tf_arg = DeclareLaunchArgument(
         'publish_tf',
         default_value='true',
-        description='TF yayınlansın mı?'
+        description='Publish TF?'
     )
     
     # Odometry node

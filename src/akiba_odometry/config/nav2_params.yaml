@@ -170,7 +170,7 @@ local_costmap:
       width: 3
       height: 3
       resolution: 0.05
-      robot_radius: 0.0  # Footprint kullanılacak
+      robot_radius: 0.0  # The footprint is used instead
       footprint: "[[0.46, 0.24], [0.46, -0.24], [-0.46, -0.24], [-0.46, 0.24]]"
       plugins: ["voxel_layer", "inflation_layer"]
       inflation_layer:
@@ -278,13 +278,13 @@ behavior_server:
     cycle_frequency: 10.0
     behavior_plugins: ["spin", "backup", "drive_on_heading", "wait"]
     spin:
-      plugin: "nav2_behaviors/Spin"  # ← DOĞRU!
+      plugin: "nav2_behaviors/Spin"  # ← CORRECT!
     backup:
-      plugin: "nav2_behaviors/BackUp"  # ← DOĞRU!
+      plugin: "nav2_behaviors/BackUp"  # ← CORRECT!
     drive_on_heading:
-      plugin: "nav2_behaviors/DriveOnHeading"  # ← DOĞRU!
+      plugin: "nav2_behaviors/DriveOnHeading"  # ← CORRECT!
     wait:
-      plugin: "nav2_behaviors/Wait"  # ← DOĞRU!
+      plugin: "nav2_behaviors/Wait"  # ← CORRECT!
     global_frame: odom
     robot_base_frame: base_footprint
     transform_tolerance: 0.1

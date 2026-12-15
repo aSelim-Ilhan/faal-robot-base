@@ -1,28 +1,30 @@
-# FAAL Akiba — Otonom Mobil Robot Platformu
+**English** | [Türkçe](README.tr.md)
 
-**Sanayide Dijital 2026 Yarışması**  
-**Takım:** FAAL | **Geliştirici:** Ahmet Selim İlhan  
+# FAAL Akiba — Autonomous Mobile Robot Platform
+
+**Sanayide Dijital 2026 Competition**  
+**Team:** FAAL | **Developer:** Ahmet Selim İlhan  
 **Platform:** ROS2 Humble · Ubuntu 22.04 · STM32F407
 
-> Bu repo, [AGV-GOREVLER](https://github.com/aSelim-Ilhan/AGV-GOREVLER) projesinin tamamlanmış ve temizlenmiş taban sürümüdür.  
-> AGV-GOREVLER'deki görev yürütme katmanının altında çalışan navigasyon, odometri ve lokalizasyon altyapısını içerir.
+> This repository is the completed and cleaned-up base version of the [AGV-GOREVLER](https://github.com/aSelim-Ilhan/AGV-GOREVLER) project.  
+> It contains the navigation, odometry and localization stack that runs underneath the task execution layer in AGV-GOREVLER.
 
 ---
 
-## İçindekiler
+## Contents
 
-- [Sistem Mimarisi](#sistem-mimarisi)
-- [TF Ağacı](#tf-ağacı)
-- [ROS2 Topic Haritası](#ros2-topic-haritası)
-- [Donanım](#donanım)
-- [Kurulum](#kurulum)
-- [Kullanım](#kullanım)
-- [Konfigürasyon](#konfigürasyon)
-- [Sorun Giderme](#sorun-giderme)
+- [System Architecture](#system-architecture)
+- [TF Tree](#tf-tree)
+- [ROS2 Topic Map](#ros2-topic-map)
+- [Hardware](#hardware)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
 
 ---
 
-## Sistem Mimarisi
+## System Architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -34,7 +36,7 @@
 │  └──────┬──────┘   └──────┬───────┘   └──────────┬───────────┘  │
 │         │                 │                       │              │
 │  ┌──────┴─────────────────┴───────────────────────┴───────────┐  │
-│  │               akiba_odometry  paketi                       │  │
+│  │               akiba_odometry  package                      │  │
 │  │   odometry_node · static_tf_publisher · waypoint_navigator │  │
 │  └──────┬──────────────────────────────────────┬──────────────┘  │
 └─────────┼──────────────────────────────────────┼────────────────┘
@@ -44,41 +46,41 @@
    │  PID Motor  │                        │  M1 (30 m)  │
    └──────┬──────┘                        └─────────────┘
           │
-   ┌──────┴──────────────┐
-   │  Sol Motor  │  Sağ  │   Differential Drive
-   │  Enkoder    │ Motor │   139,941 tick/rev
-   └─────────────┴───────┘
+   ┌──────┴───────────────┐
+   │ Left motor  │ Right  │   Differential Drive
+   │ Encoder     │ motor  │   139,941 ticks/rev
+   └─────────────┴────────┘
 ```
 
 ---
 
-## TF Ağacı
+## TF Tree
 
-Robotun koordinat çerçeveleri ve aralarındaki dönüşümler:
+The robot's coordinate frames and the transforms between them:
 
 ```
 map
  └── odom                          (EKF → robot_localization)
       └── base_footprint           (odometry_node)
-           └── base_link           (static_tf_publisher — sabit)
-                └── laser_link     (static_tf_publisher — LIDAR ofseti)
-                     x: +0.40 m (ileri)
-                     y: +0.10 m (sol)
-                     z: +0.40 m (yukarı)
+           └── base_link           (static_tf_publisher — fixed)
+                └── laser_link     (static_tf_publisher — LIDAR offset)
+                     x: +0.40 m (forward)
+                     y: +0.10 m (left)
+                     z: +0.40 m (up)
 ```
 
-| Transform | Yayıncı | Tip |
+| Transform | Publisher | Type |
 |-----------|---------|-----|
-| `map → odom` | AMCL / SLAM Toolbox | Dinamik |
-| `odom → base_footprint` | EKF (robot_localization) | Dinamik |
-| `base_footprint → base_link` | odometry_node | Dinamik |
-| `base_link → laser_link` | static_tf_publisher | Statik |
+| `map → odom` | AMCL / SLAM Toolbox | Dynamic |
+| `odom → base_footprint` | EKF (robot_localization) | Dynamic |
+| `base_footprint → base_link` | odometry_node | Dynamic |
+| `base_link → laser_link` | static_tf_publisher | Static |
 
-> TF ağacını canlı görmek için: `ros2 run tf2_tools view_frames`
+> To view the live TF tree: `ros2 run tf2_tools view_frames`
 
 ---
 
-## ROS2 Topic Haritası
+## ROS2 Topic Map
 
 ```
 STM32 (Micro-ROS)
@@ -107,41 +109,41 @@ SLAM Toolbox
   └─────────────────────────────────────────► /map
                                              └─► /tf  (map → odom)
 
-Teleop / Harici ──────────────────────────────► /akiba_1/cmd_vel
+Teleop / External ────────────────────────────► /akiba_1/cmd_vel
 ```
 
 ---
 
-## Donanım
+## Hardware
 
-### Kontrolör
-| Parametre | Değer |
+### Controller
+| Parameter | Value |
 |-----------|-------|
 | MCU | STM32F407VGT6 |
-| İşlemci | ARM Cortex-M4 @ 168 MHz |
+| Processor | ARM Cortex-M4 @ 168 MHz |
 | Micro-ROS | Serial `/dev/ttyACM1` @ 115200 baud |
 | Motor PID | Kp=25.8, Ki=10.0, Kd=0.0, Ts=0.01 |
 
-### Sensörler
-| Sensör | Model | Bağlantı | Özellik |
+### Sensors
+| Sensor | Model | Connection | Specs |
 |--------|-------|----------|---------|
-| LIDAR | RPLIDAR S2 M1 | `/dev/ttyUSB0` @ 1 Mbaud | 30 m, 40k sample/s, 10 Hz |
+| LIDAR | RPLIDAR S2 M1 | `/dev/ttyUSB0` @ 1 Mbaud | 30 m, 40k samples/s, 10 Hz |
 
-### Mekanik
-| Parametre | Değer |
+### Mechanical
+| Parameter | Value |
 |-----------|-------|
-| Boyut | 86 × 46 × 55 cm |
-| Tahrik | Diferansiyel sürüş |
-| Tekerlek çapı | 11.1 cm (`wheel_diameter: 0.111`) |
-| Dingil açıklığı | 30.5 cm (`wheel_base: 0.305`) |
-| Encoder çözünürlüğü | 139,941 tick/rev |
-| Ayak izi (footprint) | `[[0.43, 0.23], [0.43, -0.23], [-0.43, -0.23], [-0.43, 0.23]]` |
+| Size | 86 × 46 × 55 cm |
+| Drive | Differential drive |
+| Wheel diameter | 11.1 cm (`wheel_diameter: 0.111`) |
+| Wheel base | 30.5 cm (`wheel_base: 0.305`) |
+| Encoder resolution | 139,941 ticks/rev |
+| Footprint | `[[0.43, 0.23], [0.43, -0.23], [-0.43, -0.23], [-0.43, 0.23]]` |
 
 ---
 
-## Kurulum
+## Installation
 
-### Bağımlılıklar
+### Dependencies
 
 ```bash
 sudo apt install \
@@ -162,7 +164,7 @@ colcon build
 source install/setup.bash
 ```
 
-### Kalıcı Ortam Değişkeni
+### Persistent Environment Variables
 
 ```bash
 echo "export ROS_DOMAIN_ID=10" >> ~/.bashrc
@@ -170,64 +172,64 @@ echo "source ~/faal_ws/install/setup.bash" >> ~/.bashrc
 source ~/.bashrc
 ```
 
-### Port İzinleri
+### Port Permissions
 
 ```bash
 sudo usermod -a -G dialout $USER
-# Sonra logout/login yapın
+# Then log out and log back in
 ```
 
 ---
 
-## Kullanım
+## Usage
 
-### Senaryo 1 — Harita Çıkarma (SLAM)
+### Scenario 1 — Mapping (SLAM)
 
 ```bash
 ~/start_akiba.sh
 ```
 
-Açılan terminal pencerelerini bekle (~25 sn), ardından:
+Wait for the terminal windows to open (~25 s), then:
 
 ```bash
-# Görselleştirme
+# Visualization
 rviz2
 # Fixed Frame: map | Add: Map (/map), LaserScan (/scan)
 
-# Manuel sürüş
+# Manual driving
 ros2 run teleop_twist_keyboard teleop_twist_keyboard \
   --ros-args --remap cmd_vel:=/akiba_1/cmd_vel
 
-# Haritayı kaydet
+# Save the map
 ros2 run nav2_map_server map_saver_cli \
   -f ~/faal_ws/src/akiba_odometry/map/akiba_map
 ```
 
-> **İpucu:** Yavaş git, kapalı döngü yap (başlangıç noktasına dön), köşelere yaklaş.
+> **Tip:** Drive slowly, close the loop (return to the starting point) and get close to the corners.
 
 ---
 
-### Senaryo 2 — Otonom Navigasyon
+### Scenario 2 — Autonomous Navigation
 
 ```bash
 ~/start_navigation.sh
 ```
 
-Ardından RViz'de:
-1. **"2D Pose Estimate"** → robotun bulunduğu yere tıkla, yönünü çiz
-2. **"Nav2 Goal"** → hedef noktaya tıkla, yönünü çiz
+Then in RViz:
+1. **"2D Pose Estimate"** → click where the robot is and drag to set its heading
+2. **"Nav2 Goal"** → click the goal point and drag to set its heading
 
-Robot otomatik yol planlar ve gider.
+The robot plans a path and drives there automatically.
 
 ```bash
-# Hedefi komut satırından göndermek için:
+# To send a goal from the command line:
 ros2 topic pub --once /goal_pose geometry_msgs/msg/PoseStamped \
   "{header: {frame_id: 'map'}, pose: {position: {x: 1.0, y: 0.5}, orientation: {w: 1.0}}}"
 ```
 
 ---
 
-### Temel Komutlar
+### Basic Commands
 
 ```bash
 # STM32 Micro-ROS
@@ -240,120 +242,120 @@ ros2 run rplidar_ros rplidar_node --ros-args \
   -p frame_id:=laser_link \
   -p scan_mode:=Standard
 
-# TF ağacı görüntüle
+# View the TF tree
 ros2 run tf2_tools view_frames
 
-# Odometri izle
+# Watch odometry
 ros2 topic echo /odom
 
-# EKF çıkışı izle
+# Watch the EKF output
 ros2 topic echo /odometry/filtered
 ```
 
 ---
 
-## Konfigürasyon
+## Configuration
 
-### Temel Parametre Dosyaları
+### Main Parameter Files
 
-| Dosya | İçerik |
+| File | Contents |
 |-------|--------|
-| `config/odometry_params.yaml` | Tekerlek çapı, dingil açıklığı, frame isimleri |
-| `config/ekf_config.yaml` | EKF sensör ağırlıkları, kovaryanslar |
-| `config/nav2_params.yaml` | AMCL, DWB, planner, controller parametreleri |
-| `config/slam_toolbox_params.yaml` | SLAM async modu parametreleri |
+| `config/odometry_params.yaml` | Wheel diameter, wheel base, frame names |
+| `config/ekf_config.yaml` | EKF sensor weights, covariances |
+| `config/nav2_params.yaml` | AMCL, DWB, planner and controller parameters |
+| `config/slam_toolbox_params.yaml` | SLAM async mode parameters |
 
-### Navigasyon Performans Parametreleri
+### Navigation Performance Parameters
 
 ```yaml
-# nav2_params.yaml — önemli değerler
-max_vel_x: 0.3          # m/s (ileri maksimum hız)
-max_vel_theta: 1.0      # rad/s (dönüş maksimum hız)
-min_vel_x: -0.1         # geri gitme
-inflation_radius: 0.70  # engel genişletme mesafesi (m)
-min_particles: 500      # AMCL parçacık sayısı (min)
-max_particles: 2000     # AMCL parçacık sayısı (max)
+# nav2_params.yaml — key values
+max_vel_x: 0.3          # m/s (maximum forward speed)
+max_vel_theta: 1.0      # rad/s (maximum turning speed)
+min_vel_x: -0.1         # reversing
+inflation_radius: 0.70  # obstacle inflation distance (m)
+min_particles: 500      # AMCL particle count (min)
+max_particles: 2000     # AMCL particle count (max)
 ```
 
-### LIDAR TF Ofseti Değiştirme
+### Changing the LIDAR TF Offset
 
-`akiba_odometry/static_tf_publisher.py` dosyasında:
+In `akiba_odometry/static_tf_publisher.py`:
 
 ```python
-laser_tf.transform.translation.x = 0.40  # ileri/geri (m)
-laser_tf.transform.translation.y = 0.10  # sol/sağ (m)
-laser_tf.transform.translation.z = 0.40  # yukarı/aşağı (m)
+laser_tf.transform.translation.x = 0.40  # forward/backward (m)
+laser_tf.transform.translation.y = 0.10  # left/right (m)
+laser_tf.transform.translation.z = 0.40  # up/down (m)
 ```
 
 ---
 
-## Sorun Giderme
+## Troubleshooting
 
-### LIDAR başlamıyor
+### LIDAR does not start
 ```bash
 ls -l /dev/ttyUSB*
 sudo chmod 666 /dev/ttyUSB0
 ```
 
-### STM32 "Waiting for agent..." kalıyor
+### STM32 stays at "Waiting for agent..."
 ```bash
 ls -l /dev/ttyACM*
 sudo chmod 666 /dev/ttyACM1
 ```
 
-### TF hatası — "frame 'laser_link' does not exist"
+### TF error — "frame 'laser_link' does not exist"
 ```bash
-ros2 node list | grep static_tf        # publisher çalışıyor mu?
-ros2 run akiba_odometry static_tf_publisher   # elle başlat
+ros2 node list | grep static_tf        # is the publisher running?
+ros2 run akiba_odometry static_tf_publisher   # start it manually
 ```
 
-### SLAM harita oluşmuyor
+### SLAM does not build a map
 ```bash
-ros2 run tf2_ros tf2_echo base_link laser_link  # TF geliyor mu?
-ros2 topic hz /scan                              # LIDAR yayın yapıyor mu?
+ros2 run tf2_ros tf2_echo base_link laser_link  # is the TF arriving?
+ros2 topic hz /scan                              # is the LIDAR publishing?
 ```
 
-### AMCL lokalize olmuyor
-1. RViz'de **"2D Pose Estimate"** ile ilk pozisyonu ver
-2. Robotu biraz hareket ettir (parçacık filtresi yakınsasın)
-3. `ros2 topic echo /amcl_pose` ile kovaryansın düştüğünü doğrula
+### AMCL does not localize
+1. Give the initial pose in RViz with **"2D Pose Estimate"**
+2. Move the robot a little (so the particle filter converges)
+3. Check with `ros2 topic echo /amcl_pose` that the covariance drops
 
 ---
 
-## Proje Yapısı
+## Project Structure
 
 ```
 faal_ws/
 ├── src/
 │   └── akiba_odometry/
 │       ├── akiba_odometry/
-│       │   ├── odometry_node.py          # Enkoder → /odom
+│       │   ├── odometry_node.py          # Encoder → /odom
 │       │   ├── static_tf_publisher.py    # base_link → laser_link TF
-│       │   └── waypoint_navigator.py     # Nav2 action client, 4 waypoint
+│       │   └── waypoint_navigator.py     # Nav2 action client, 4 waypoints
 │       ├── config/
 │       │   ├── nav2_params.yaml          # AMCL, DWB, planner
-│       │   ├── ekf_config.yaml           # EKF sensör füzyonu
-│       │   ├── odometry_params.yaml      # Tekerlek kalibrasyon
-│       │   └── slam_toolbox_params.yaml  # SLAM async modu
+│       │   ├── ekf_config.yaml           # EKF sensor fusion
+│       │   ├── odometry_params.yaml      # Wheel calibration
+│       │   └── slam_toolbox_params.yaml  # SLAM async mode
 │       ├── launch/
 │       │   ├── akiba_full.launch.py      # Odometry + EKF + TF
-│       │   ├── akiba_odometry.launch.py  # Sadece odometri
-│       │   ├── navigation.launch.py      # Nav2 tam stack
+│       │   ├── akiba_odometry.launch.py  # Odometry only
+│       │   ├── navigation.launch.py      # Full Nav2 stack
 │       │   ├── slam.launch.py            # SLAM Toolbox
-│       │   └── ekf.launch.py             # Sadece EKF
+│       │   └── ekf.launch.py             # EKF only
 │       └── map/
-│           ├── my_map.pgm / .yaml        # Kayıtlı haritalar
+│           ├── my_map.pgm / .yaml        # Saved maps
 │           └── my1_map.pgm / .yaml
-├── start_akiba.sh                        # SLAM modu başlatıcı
-├── start_navigation.sh                   # Navigasyon modu başlatıcı
+├── start_akiba.sh                        # SLAM mode launcher
+├── start_navigation.sh                   # Navigation mode launcher
 └── README.md
 ```
 
 ---
 
-## Bağlantılar
+## Links
 
-- **AGV-GOREVLER** (görev yürütme katmanı): [github.com/aSelim-Ilhan/AGV-GOREVLER](https://github.com/aSelim-Ilhan/AGV-GOREVLER)
+- **AGV-GOREVLER** (task execution layer): [github.com/aSelim-Ilhan/AGV-GOREVLER](https://github.com/aSelim-Ilhan/AGV-GOREVLER)
 - ROS2 Humble: https://docs.ros.org/en/humble/
 - Navigation2: https://navigation.ros.org/
 - SLAM Toolbox: https://github.com/SteveMacenski/slam_toolbox
@@ -361,4 +363,4 @@ faal_ws/
 
 ---
 
-**Geliştirici:** Ahmet Selim İlhan — **Takım:** FAAL — **Yarışma:** Sanayide Dijital 2026
+**Developer:** Ahmet Selim İlhan — **Team:** FAAL — **Competition:** Sanayide Dijital 2026
