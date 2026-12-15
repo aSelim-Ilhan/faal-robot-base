@@ -1,6 +1,6 @@
 /**:
   ros__parameters:
-    wheel_base: 0.305        # 0.704'ten 0.305'e
+    wheel_base: 0.305        # changed from 0.704 to 0.305
     wheel_diameter: 0.111
     odom_frame: "odom"
     base_frame: "base_footprint"

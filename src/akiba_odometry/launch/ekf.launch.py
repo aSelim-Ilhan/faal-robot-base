@@ -7,7 +7,7 @@ import os
 
 def generate_launch_description():
     
-    # Config dosyası yolu
+    # Config file path
     ekf_config = os.path.join(
         get_package_share_directory('akiba_odometry'),
         'config',

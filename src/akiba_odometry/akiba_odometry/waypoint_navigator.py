@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Akiba Robot - Waypoint Navigator (4 DURAK)
-Başlangıç noktasına git → 4 durakta dur → Başlangıç noktasına dön
-SIRA: 1 → 2 → 3 → 4 → Başlangıç
+Akiba Robot - Waypoint Navigator (4 WAYPOINTS)
+Go to the start point → stop at 4 waypoints → return to the start point
+ORDER: 1 → 2 → 3 → 4 → Start
 """
 
 import rclpy
@@ -20,27 +20,27 @@ class WaypointNavigator(Node):
         # Action client
         self._action_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         
-        # Başlangıç noktası (1. Durak)
+        # Start point (waypoint 1)
         self.start_pose = {
             'x': 0.04,
             'y': 0.0,
-            'z': 0.0,      # Düz ileri
-            'w': 1.0       # Düz ileri
+            'z': 0.0,      # Straight ahead
+            'w': 1.0       # Straight ahead
         }
         
-        # Duraklar - DOĞRU SIRA: 1, 2, 3, 4
+        # Waypoints - CORRECT ORDER: 1, 2, 3, 4
         self.waypoints = [
-            {'x': 0.71,  'y': -1.27, 'z': 0.0, 'w': 1.0},    # 1. durak - düz ileri ↑
-            {'x': 2.99,  'y': -1.27, 'z': 0.0, 'w': 1.0},    # 2. durak - düz ileri ↑
-            {'x': 3.15,  'y': 0.8,  'z': 0.9, 'w': -0.1},    # 3. durak
-            {'x': 1.07,  'y': 0.8,  'z': 0.9, 'w': -0.1},    # 4. durak
+            {'x': 0.71,  'y': -1.27, 'z': 0.0, 'w': 1.0},    # waypoint 1 - straight ahead ↑
+            {'x': 2.99,  'y': -1.27, 'z': 0.0, 'w': 1.0},    # waypoint 2 - straight ahead ↑
+            {'x': 3.15,  'y': 0.8,  'z': 0.9, 'w': -0.1},    # waypoint 3
+            {'x': 1.07,  'y': 0.8,  'z': 0.9, 'w': -0.1},    # waypoint 4
         ]
         
-        self.get_logger().info(' Waypoint Navigator başlatıldı! (4 DURAK)')
-        self.get_logger().info(f' Başlangıç noktası: x={self.start_pose["x"]}, y={self.start_pose["y"]}')
+        self.get_logger().info(' Waypoint Navigator started! (4 WAYPOINTS)')
+        self.get_logger().info(f' Start point: x={self.start_pose["x"]}, y={self.start_pose["y"]}')
     
     def create_goal(self, x, y, qz, qw):
-        """Nav2 goal mesajı oluştur"""
+        """Build the Nav2 goal message"""
         goal_msg = NavigateToPose.Goal()
         goal_msg.pose = PoseStamped()
         goal_msg.pose.header.frame_id = 'map'
@@ -58,96 +58,96 @@ class WaypointNavigator(Node):
         return goal_msg
     
     def send_goal(self, x, y, qz, qw, waypoint_name):
-        """Hedefe git"""
-        self.get_logger().info(f' {waypoint_name} gidiliyor... (x={x:.2f}, y={y:.2f})')
+        """Go to the goal"""
+        self.get_logger().info(f' Going to {waypoint_name}... (x={x:.2f}, y={y:.2f})')
         
-        # Action server hazır mı bekle
+        # Wait until the action server is ready
         self._action_client.wait_for_server()
         
-        # Goal gönder
+        # Send the goal
         goal_msg = self.create_goal(x, y, qz, qw)
         send_goal_future = self._action_client.send_goal_async(
             goal_msg,
             feedback_callback=self.feedback_callback
         )
         
-        # Goal kabul edilmesini bekle
+        # Wait for the goal to be accepted
         rclpy.spin_until_future_complete(self, send_goal_future)
         goal_handle = send_goal_future.result()
         
         if not goal_handle.accepted:
-            self.get_logger().error(f' {waypoint_name} reddedildi!')
+            self.get_logger().error(f' {waypoint_name} rejected!')
             return False
         
-        self.get_logger().info(f' {waypoint_name} kabul edildi, gidiliyor...')
+        self.get_logger().info(f' {waypoint_name} accepted, on the way...')
         
-        # Sonucu bekle
+        # Wait for the result
         result_future = goal_handle.get_result_async()
         rclpy.spin_until_future_complete(self, result_future)
         
         result = result_future.result().result
         
         if result:
-            self.get_logger().info(f' {waypoint_name} ulaşıldı!')
+            self.get_logger().info(f' {waypoint_name} reached!')
             return True
         else:
-            self.get_logger().error(f' {waypoint_name} başarısız!')
+            self.get_logger().error(f' {waypoint_name} failed!')
             return False
     
     def feedback_callback(self, feedback_msg):
-        """Navigation feedback (opsiyonel)"""
+        """Navigation feedback (optional)"""
         pass
     
     def run(self):
-        """Ana rota döngüsü"""
+        """Main route loop"""
         self.get_logger().info('')
         self.get_logger().info('=' * 60)
-        self.get_logger().info(' BAŞLANGIÇ NOKTASINA GİDİLİYOR')
+        self.get_logger().info(' GOING TO THE START POINT')
         self.get_logger().info('=' * 60)
         self.get_logger().info('')
         
-        # 1. ADIM: Başlangıç noktasına git
+        # STEP 1: Go to the start point
         success = self.send_goal(
             self.start_pose['x'],
             self.start_pose['y'],
             self.start_pose['z'],
             self.start_pose['w'],
-            'Başlangıç Noktası'
+            'Start Point'
         )
         
         if not success:
-            self.get_logger().error(' Başlangıç noktasına gidilemedi! Rota iptal edildi.')
+            self.get_logger().error(' Could not reach the start point! Route cancelled.')
             return
         
-        # Başlangıçta bekle (5 saniye)
-        self.get_logger().info('  Başlangıç noktasında - 5 saniye bekleniyor...')
+        # Wait at the start (5 seconds)
+        self.get_logger().info('  At the start point - waiting 5 seconds...')
         time.sleep(5.0)
         self.get_logger().info('')
         
         self.get_logger().info('=' * 60)
-        self.get_logger().info(' DURAK ROTASI BAŞLIYOR! (1 → 2 → 3 → 4)')
+        self.get_logger().info(' WAYPOINT ROUTE STARTING! (1 → 2 → 3 → 4)')
         self.get_logger().info('=' * 60)
         self.get_logger().info('')
         
-        # 2. ADIM: 4 durakta sırayla dur
+        # STEP 2: Stop at the 4 waypoints in order
         for i, wp in enumerate(self.waypoints, start=1):
             success = self.send_goal(
                 wp['x'], wp['y'], wp['z'], wp['w'],
-                f'Durak {i}/4'
+                f'Waypoint {i}/4'
             )
             
             if not success:
-                self.get_logger().error(' Rota iptal edildi!')
+                self.get_logger().error(' Route cancelled!')
                 return
             
-            # Durakta bekle (5 saniye)
-            self.get_logger().info(f'  Durak {i}/4 - 5 saniye bekleniyor...')
+            # Wait at the waypoint (5 seconds)
+            self.get_logger().info(f'  Waypoint {i}/4 - waiting 5 seconds...')
             time.sleep(5.0)
             self.get_logger().info('')
         
-        # 3. ADIM: Başlangıç noktasına geri dön
+        # STEP 3: Return to the start point
         self.get_logger().info('=' * 60)
-        self.get_logger().info(' BAŞLANGIÇ NOKTASINA GERİ DÖNÜLÜYOR')
+        self.get_logger().info(' RETURNING TO THE START POINT')
         self.get_logger().info('=' * 60)
         self.get_logger().info('')
         
@@ -156,17 +156,17 @@ class WaypointNavigator(Node):
             self.start_pose['y'],
             self.start_pose['z'],
             self.start_pose['w'],
-            'Başlangıç Noktası (Dönüş)'
+            'Start Point (return)'
         )
         
         if success:
             self.get_logger().info('')
             self.get_logger().info('=' * 60)
-            self.get_logger().info(' ROTA TAMAMLANDI!')
-            self.get_logger().info('   Başlangıç → Durak 1 → 2 → 3 → 4 → Başlangıç')
+            self.get_logger().info(' ROUTE COMPLETED!')
+            self.get_logger().info('   Start → Waypoint 1 → 2 → 3 → 4 → Start')
             self.get_logger().info('=' * 60)
         else:
-            self.get_logger().error(' Başlangıç noktasına dönüş başarısız!')
+            self.get_logger().error(' Return to the start point failed!')
 
 
 def main(args=None):
@@ -176,7 +176,7 @@ def main(args=None):
     try:
         navigator.run()
     except KeyboardInterrupt:
-        navigator.get_logger().info('  Rota durduruldu!')
+        navigator.get_logger().info('  Route stopped!')
     finally:
         navigator.destroy_node()
         rclpy.shutdown()

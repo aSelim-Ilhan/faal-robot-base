@@ -16,7 +16,7 @@ def generate_launch_description():
     
     pkg_share = get_package_share_directory('akiba_odometry')
     
-    # Config ve map dosyaları
+    # Config and map files
     nav2_params_file = os.path.join(pkg_share, 'config', 'nav2_params.yaml')
     map_yaml_file = os.path.join(pkg_share, 'map', 'my1_map.yaml')
     
