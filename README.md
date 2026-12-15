@@ -1,3 +1,5 @@
+**English** | [Türkçe](README.tr.md)
+
 # FAAL Akiba — Autonomous Mobile Robot Platform
 
 **Sanayide Dijital 2026 Competition**  
